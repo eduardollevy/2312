@@ -142,12 +142,20 @@
             d.ok = true;
             if (n === 0) cue(d, song(1));
             music();
+          },
+          onStateChange: e => {
+            if (e.data === 1 && n === live) status("tocando na tela " + (cur + 1));
+          },
+          onError: e => {
+            if (n === live) status("indisponível, erro " + e.data);
           }
         }
       });
     });
+  const status = t => ($("#snd").title = "Música " + t + " (tecla S)");
   function toggleSound() {
     sound = !sound;
+    status(sound ? "ligada" : "desligada");
     $("#snd").classList.toggle("on", sound);
     music();
   }
