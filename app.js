@@ -125,6 +125,7 @@
   function ready(d, i) {
     if (d.i === i) return;
     d.i = i;
+    d.a.loop = i < N - 1;
     d.tries = 0;
     if (urls[i]) d.a.src = urls[i];
     else d.a.removeAttribute("src");
@@ -158,7 +159,7 @@
     ready(d, i);
     if (d.a.readyState) d.a.currentTime = 0;
     play(d);
-    fade(d, 0.9);
+    fade(d, i < N - 1 ? 0.9 : 0.6);
   }
   function unlock() {
     const d = decks[1];
