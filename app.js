@@ -147,7 +147,12 @@
             if (e.data === 1 && n === live) status("tocando na tela " + (cur + 1));
           },
           onError: e => {
-            if (n === live) status("indisponível, erro " + e.data);
+            const s = slides.map(x => x.dataset).find(x => x.yt === d.id && x.alt);
+            if (s) {
+              s.yt = d.id = s.alt;
+              s.alt = "";
+              d.p[n === live ? "loadVideoById" : "cueVideoById"]({ videoId: d.id, startSeconds: +s.in });
+            } else if (n === live) status("indisponível, erro " + e.data);
           }
         }
       });
