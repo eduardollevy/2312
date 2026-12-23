@@ -4,7 +4,7 @@
   const slides = $$(".slide"),
     N = slides.length,
     body = document.body;
-  const AUTO_MS = 10000,
+  const AUTO_MS = 25000,
     PRE = "2o-";
   let cur = 0,
     auto = false,
@@ -84,6 +84,73 @@
   function setEdit(on) {
     eds.forEach(el => (el.contentEditable = on ? "true" : "false"));
   }
+  const decks = [];
+  let live = -1,
+    sound = true;
+  const song = i => (slides[i] && slides[i].dataset.yt ? slides[i].dataset : null);
+  function fade(d, to) {
+    clearInterval(d.t);
+    d.t = setInterval(() => {
+      d.v += Math.sign(to - d.v) * Math.min(4, Math.abs(to - d.v));
+      d.p.setVolume(d.v);
+      if (d.v !== to) return;
+      clearInterval(d.t);
+      if (!to) {
+        d.p.pauseVideo();
+        const s = song(cur + 1);
+        if (s && d !== decks[live]) cue(d, s);
+      }
+    }, 60);
+  }
+  function cue(d, s) {
+    if (d.id === s.yt) return;
+    d.id = s.yt;
+    d.p.cueVideoById({ videoId: s.yt, startSeconds: +s.in });
+  }
+  function music() {
+    if (decks.filter(d => d.ok).length < 2) return;
+    const s = sound && body.classList.contains("show") ? song(cur) : null;
+    if (s && live > -1 && decks[live].id === s.yt) return fade(decks[live], 80);
+    const old = decks[live];
+    live = s ? (live === 0 ? 1 : 0) : -1;
+    if (old) fade(old, 0);
+    decks.forEach((d, n) => d.box.classList.toggle("on", n === live));
+    if (!s) return;
+    const d = decks[live];
+    clearInterval(d.t);
+    d.v = 0;
+    d.p.setVolume(0);
+    if (d.id === s.yt) {
+      d.p.seekTo(+s.in, true);
+      d.p.playVideo();
+    } else {
+      d.id = s.yt;
+      d.p.loadVideoById({ videoId: s.yt, startSeconds: +s.in });
+    }
+    fade(d, 80);
+  }
+  window.onYouTubeIframeAPIReady = () =>
+    [0, 1].forEach(n => {
+      const d = { v: 0, box: $("#p" + n).parentNode };
+      decks[n] = d;
+      d.p = new YT.Player("p" + n, {
+        width: "100%",
+        height: "100%",
+        playerVars: { controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, origin: location.origin },
+        events: {
+          onReady: () => {
+            d.ok = true;
+            if (n === 0) cue(d, song(1));
+            music();
+          }
+        }
+      });
+    });
+  function toggleSound() {
+    sound = !sound;
+    $("#snd").classList.toggle("on", sound);
+    music();
+  }
   function go(i) {
     i = Math.max(0, Math.min(N - 1, i));
     if (i === cur) return;
@@ -93,6 +160,7 @@
     $("#num").textContent = cur + 1 + " / " + N;
     body.classList.toggle("final", cur === N - 1 && body.classList.contains("show"));
     rain = cur === N - 1 ? 1 : 0;
+    music();
     if (auto) restart();
   }
   const next = () => {
@@ -135,6 +203,7 @@
     $("#mode").textContent = on ? "apresentando" : "preparar";
     if (document.activeElement) document.activeElement.blur();
     body.classList.toggle("final", on && cur === N - 1);
+    music();
   }
   async function fullscreen() {
     try {
@@ -163,6 +232,10 @@
   $("#auto").onclick = e => {
     e.stopPropagation();
     toggleAuto();
+  };
+  $("#snd").onclick = e => {
+    e.stopPropagation();
+    toggleSound();
   };
   $("#fs").onclick = e => {
     e.stopPropagation();
@@ -231,6 +304,7 @@
       e.preventDefault();
       prev();
     } else if (k === "a" || k === "A") toggleAuto();
+    else if (k === "s" || k === "S") toggleSound();
     else if (k === "f" || k === "F") fullscreen();
     else if (k === "e" || k === "E") setShow(!body.classList.contains("show"));
     else if (k === "Home") go(0);

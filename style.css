@@ -108,6 +108,81 @@ body.hidecur {
   pointer-events: none;
 }
 
+.som,
+.som > div {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.som > div {
+  opacity: 0;
+  filter: blur(14px) saturate(0.6);
+  transition: opacity 3s ease;
+}
+
+.som > div.on {
+  opacity: 0.14;
+}
+
+.tape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+
+.tape p {
+  margin: 0;
+  width: max-content;
+  padding-right: 2em;
+  font: italic 400 clamp(20px, 1.9vw, 30px) / 1.5 "Cormorant Garamond", serif;
+  color: var(--ink);
+}
+
+.tape em {
+  color: var(--gold);
+  margin-right: 1em;
+}
+
+.show .slide.on .tape {
+  opacity: 0;
+}
+
+.show.idle .slide.on .tape {
+  opacity: 1;
+}
+
+.show .slide.on .tape p {
+  animation: tape 24s linear 1.5s infinite both;
+}
+
+@keyframes tape {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+body:not(.show) .slide.on .tape:has([contenteditable="true"]) {
+  opacity: 1;
+  bottom: 84px;
+  pointer-events: auto;
+}
+
+body:not(.show) .tape p {
+  margin: 8px auto;
+  padding: 0;
+  max-width: 90vw;
+}
+
 .glow {
   position: fixed;
   inset: 0;
@@ -747,6 +822,12 @@ body.show #save {
   .slide.on .cap {
     transform: none !important;
     transition: opacity 0.4s !important;
+  }
+  .show .slide.on .tape p {
+    animation: none;
+    width: auto;
+    padding: 0 24px;
+    text-align: center;
   }
   .grain,
   .heart,
