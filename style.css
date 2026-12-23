@@ -108,24 +108,6 @@ body.hidecur {
   pointer-events: none;
 }
 
-.som,
-.som > div {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.som > div {
-  opacity: 0;
-  filter: blur(14px) saturate(0.6);
-  transition: opacity 3s ease;
-}
-
-.som > div.on {
-  opacity: 0.14;
-}
-
 .tape {
   position: absolute;
   left: 0;
@@ -812,6 +794,16 @@ body.show #save {
   .slide .in,
   .slide .in.split {
     --h: 42vh;
+  }
+  .ph.wide3 {
+    width: calc(100vw - 56px);
+    height: auto;
+  }
+  .tape {
+    position: fixed;
+    bottom: 0;
+    padding: 28px 0 22px;
+    background: linear-gradient(transparent, rgba(11, 9, 16, 0.92) 45%);
   }
 }
 

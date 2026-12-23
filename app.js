@@ -84,79 +84,89 @@
   function setEdit(on) {
     eds.forEach(el => (el.contentEditable = on ? "true" : "false"));
   }
-  const decks = [];
+  const urls = {},
+    decks = [0, 1].map(() => {
+      const d = { a: new Audio(), i: -1, v: 0 };
+      d.a.loop = true;
+      d.a.preload = "auto";
+      d.a.addEventListener("playing", () => {
+        if (d === decks[live]) status("tocando na tela " + (d.i + 1));
+      });
+      d.a.addEventListener("error", () => {
+        if (d.i < 0 || d.tries > 2) return;
+        d.tries++;
+        load(d.i);
+      });
+      return d;
+    });
   let live = -1,
     sound = true;
-  const song = i => (slides[i] && slides[i].dataset.yt ? slides[i].dataset : null);
+  const hasSong = i => !!(slides[i] && slides[i].dataset.song);
+  function load(i) {
+    if (!hasSong(i)) return;
+    const s = document.createElement("script");
+    window["song" + i] = r => {
+      s.remove();
+      if (!r.preview) return;
+      urls[i] = r.preview;
+      decks.forEach(d => {
+        if (d.i !== i || (d.a.src && !d.a.error)) return;
+        d.a.src = urls[i];
+        if (d === decks[live]) play(d);
+      });
+    };
+    s.onerror = () => s.remove();
+    s.src = "https://api.deezer.com/track/" + slides[i].dataset.song + "?output=jsonp&callback=song" + i;
+    document.head.append(s);
+  }
+  const loadAll = () => slides.forEach((x, i) => load(i));
+  loadAll();
+  setInterval(loadAll, 480000);
+  function ready(d, i) {
+    if (d.i === i) return;
+    d.i = i;
+    d.tries = 0;
+    if (urls[i]) d.a.src = urls[i];
+    else d.a.removeAttribute("src");
+  }
+  function play(d) {
+    if (d.a.getAttribute("src")) d.a.play().catch(() => status("parada, toque na nota para tentar de novo"));
+  }
   function fade(d, to) {
     clearInterval(d.t);
     d.t = setInterval(() => {
-      d.v += Math.sign(to - d.v) * Math.min(4, Math.abs(to - d.v));
-      d.p.setVolume(d.v);
+      d.v += Math.sign(to - d.v) * Math.min(0.05, Math.abs(to - d.v));
+      d.a.volume = d.v;
       if (d.v !== to) return;
       clearInterval(d.t);
-      if (!to) {
-        d.p.pauseVideo();
-        const s = song(cur + 1);
-        if (s && d !== decks[live]) cue(d, s);
-      }
+      if (to) return;
+      d.a.pause();
+      if (hasSong(cur + 1)) ready(d, cur + 1);
     }, 60);
   }
-  function cue(d, s) {
-    if (d.id === s.yt) return;
-    d.id = s.yt;
-    d.p.cueVideoById({ videoId: s.yt, startSeconds: +s.in });
-  }
-  function music() {
-    if (decks.filter(d => d.ok).length < 2) return;
-    const s = sound && body.classList.contains("show") ? song(cur) : null;
-    if (s && live > -1 && decks[live].id === s.yt) return fade(decks[live], 80);
+  function music(i = cur) {
+    const on = sound && body.classList.contains("show") && hasSong(i);
+    if (on && live > -1 && decks[live].i === i) return;
     const old = decks[live];
-    live = s ? (live === 0 ? 1 : 0) : -1;
+    live = on ? (live === 0 ? 1 : 0) : -1;
     if (old) fade(old, 0);
-    decks.forEach((d, n) => d.box.classList.toggle("on", n === live));
-    if (!s) return;
+    if (!on) return;
     const d = decks[live];
     clearInterval(d.t);
     d.v = 0;
-    d.p.setVolume(0);
-    if (d.id === s.yt) {
-      d.p.seekTo(+s.in, true);
-      d.p.playVideo();
-    } else {
-      d.id = s.yt;
-      d.p.loadVideoById({ videoId: s.yt, startSeconds: +s.in });
-    }
-    fade(d, 80);
+    d.a.volume = 0;
+    ready(d, i);
+    if (d.a.readyState) d.a.currentTime = 0;
+    play(d);
+    fade(d, 0.9);
   }
-  window.onYouTubeIframeAPIReady = () =>
-    [0, 1].forEach(n => {
-      const d = { v: 0, box: $("#p" + n).parentNode };
-      decks[n] = d;
-      d.p = new YT.Player("p" + n, {
-        width: "100%",
-        height: "100%",
-        playerVars: { controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, origin: location.origin },
-        events: {
-          onReady: () => {
-            d.ok = true;
-            if (n === 0) cue(d, song(1));
-            music();
-          },
-          onStateChange: e => {
-            if (e.data === 1 && n === live) status("tocando na tela " + (cur + 1));
-          },
-          onError: e => {
-            const s = slides.map(x => x.dataset).find(x => x.yt === d.id && x.alt);
-            if (s) {
-              s.yt = d.id = s.alt;
-              s.alt = "";
-              d.p[n === live ? "loadVideoById" : "cueVideoById"]({ videoId: d.id, startSeconds: +s.in });
-            } else if (n === live) status("indisponível, erro " + e.data);
-          }
-        }
-      });
-    });
+  function unlock() {
+    const d = decks[1];
+    ready(d, 2);
+    if (!d.a.getAttribute("src")) return;
+    d.a.muted = true;
+    d.a.play().then(() => d !== decks[live] && d.a.pause()).catch(() => {}).finally(() => (d.a.muted = false));
+  }
   const status = t => ($("#snd").title = "Música " + t + " (tecla S)");
   function toggleSound() {
     sound = !sound;
@@ -227,6 +237,8 @@
   $("#go").onclick = e => {
     e.stopPropagation();
     setShow(true);
+    unlock();
+    music(1);
 
     try {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
