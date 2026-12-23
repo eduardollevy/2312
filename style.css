@@ -795,6 +795,13 @@ body.show #save {
   .slide .in.split {
     --h: 42vh;
   }
+  .slide.end {
+    place-items: safe center;
+    padding-top: 88px;
+  }
+  body.final .bars {
+    height: 7vh;
+  }
   .ph.wide3 {
     width: calc(100vw - 56px);
     height: auto;
